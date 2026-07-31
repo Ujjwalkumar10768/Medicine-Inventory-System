@@ -1,0 +1,21 @@
+{
+  "name": "medicine-inventory-management-system",
+  "version": "1.0.0",
+  "description": "Full-stack Medicine Inventory Management System with Node.js, Express, MySQL/SQLite, and Vanilla HTML/CSS/JS Frontend",
+  "main": "backend/server.js",
+  "scripts": {
+    "install-backend": "cd backend && npm install",
+    "postinstall": "npm run install-backend",
+    "start": "node backend/server.js",
+    "dev": "node backend/server.js"
+  },
+  "keywords": [
+    "medicine",
+    "inventory",
+    "management",
+    "hospital",
+    "pharmacy"
+  ],
+  "author": "Antigravity",
+  "license": "ISC"
+}

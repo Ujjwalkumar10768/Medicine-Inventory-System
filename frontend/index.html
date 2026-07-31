@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediStock - Pharmacy & Hospital Inventory Management System</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- CSS stylesheets -->
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- AUTHENTICATION PAGE (Login Overlay) -->
+  <div id="login-overlay" class="login-overlay active">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo">
+          <i class="fa-solid fa-square-plus"></i>
+          <span>MediStock</span>
+        </div>
+        <p>Hospital & Pharmacy Inventory Suite</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-username"><i class="fa-solid fa-user"></i> Username</label>
+          <input type="text" id="login-username" placeholder="Enter your username" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+          <input type="password" id="login-password" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+          <span>Log In</span> <i class="fa-solid fa-arrow-right-to-bracket"></i>
+        </button>
+      </form>
+      <div class="login-footer">
+        <p>Default credentials: Admin: <code>admin</code> / <code>admin123</code></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div id="app-container" class="app-container">
+    
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <i class="fa-solid fa-square-plus"></i>
+        <h2>MediStock</h2>
+      </div>
+
+      <nav class="sidebar-menu">
+        <a href="#" class="menu-item active" data-target="dashboard">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="menu-item" data-target="medicines">
+          <i class="fa-solid fa-pills"></i>
+          <span>Medicines</span>
+        </a>
+        <a href="#" class="menu-item" data-target="stock">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          <span>Stock Batches</span>
+        </a>
+        <a href="#" class="menu-item auth-write-only" data-target="suppliers">
+          <i class="fa-solid fa-truck-field"></i>
+          <span>Suppliers</span>
+        </a>
+        <a href="#" class="menu-item auth-write-only" data-target="purchase-orders">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+          <span>Purchase Orders</span>
+        </a>
+        <a href="#" class="menu-item auth-dispense-only" data-target="dispensing">
+          <i class="fa-solid fa-hand-holding-medical"></i>
+          <span>Dispensing</span>
+        </a>
+        <a href="#" class="menu-item admin-only" data-target="users">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>User Accounts</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="user-avatar">
+          <i class="fa-solid fa-user-doctor"></i>
+        </div>
+        <div class="user-info">
+          <h4 id="user-display-name">Loading...</h4>
+          <span id="user-display-role">Loading...</span>
+        </div>
+        <button id="logout-btn" class="logout-btn" title="Log Out">
+          <i class="fa-solid fa-power-off"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="content-wrapper">
+      
+      <!-- TOP NAVIGATION / HEADER -->
+      <header class="content-header">
+        <div class="header-left">
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle" class="text-muted">Welcome to the MediStock overview panel.</p>
+        </div>
+        <div class="header-right">
+          <div class="header-notifications" id="header-alerts-trigger" title="Inventory Alerts">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notification-badge" id="notification-count" style="display: none;">0</span>
+          </div>
+          <div class="header-date">
+            <i class="fa-regular fa-calendar"></i>
+            <span id="current-date-display">June 6, 2026</span>
+          </div>
+          <button id="export-reports-btn" class="btn btn-secondary">
+            <i class="fa-solid fa-file-export"></i> <span>Reports Suite</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- PANELS (Dynamic content sections) -->
+      <div class="panels-container">
+
+        <!-- ========================================== -->
+        <!-- DASHBOARD PANEL -->
+        <!-- ========================================== -->
+        <section id="panel-dashboard" class="panel active">
+          <!-- Stats Cards Grid -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon bg-teal-light text-teal">
+                <i class="fa-solid fa-pills"></i>
+              </div>
+              <div class="stat-content">
+                <span class="stat-label">Total Medicines</span>
+                <h3 id="stat-total-meds">0</h3>
+              </div>
+            </div>
+            <div class="stat-card" id="card-low-stock">
+              <div class="stat-icon bg-orange-light text-orange">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="stat-content">
+                <span class="stat-label">Low-Stock Medicines</span>
+                <h3 id="stat-low-stock">0</h3>
+              </div>
+            </div>
+            <div class="stat-card" id="card-expiring">
+              <div class="stat-icon bg-red-light text-red">
+                <i class="fa-solid fa-hourglass-half"></i>
+              </div>
+              <div class="stat-content">
+                <span class="stat-label">Expiring in 30 Days</span>
+                <h3 id="stat-expiring">0</h3>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon bg-blue-light text-blue">
+                <i class="fa-solid fa-file-invoice"></i>
+              </div>
+              <div class="stat-content">
+                <span class="stat-label">Recent Orders</span>
+                <h3 id="stat-recent-orders">0</h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="charts-row">
+            <div class="chart-card flex-2">
+              <div class="chart-header">
+                <h3>Dispensing Trends (Units)</h3>
+                <span class="text-muted text-sm">Last 7 Days</span>
+              </div>
+              <div class="chart-body">
+                <canvas id="dispensingTrendsChart" height="280"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Warning Tables Grid -->
+          <div class="dashboard-tables-grid">
+            <div class="grid-table-card">
+              <div class="card-header">
+                <div class="title-with-badge">
+                  <h3>Low-Stock Alerts</h3>
+                  <span class="badge badge-orange" id="badge-low-stock">0 Alerts</span>
+                </div>
+              </div>
+              <div class="card-body scrollable">
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Medicine Name</th>
+                      <th>Level</th>
+                      <th>Stock</th>
+                      <th>Unit</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-low-stock-body">
+                    <tr><td colspan="5" class="text-center text-muted">No low stock alerts</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid-table-card">
+              <div class="card-header">
+                <div class="title-with-badge">
+                  <h3>Expiring Stock Batches</h3>
+                  <span class="badge badge-red" id="badge-expiring">0 Batches</span>
+                </div>
+              </div>
+              <div class="card-body scrollable">
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Medicine</th>
+                      <th>Batch No</th>
+                      <th>Expiry</th>
+                      <th>Qty</th>
+                      <th>Location</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-expiring-body">
+                    <tr><td colspan="5" class="text-center text-muted">No stock expiring in 30 days</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity Split Grid -->
+          <div class="dashboard-tables-grid margin-top-lg">
+            <div class="grid-table-card">
+              <div class="card-header">
+                <h3>Recent Purchase Orders</h3>
+              </div>
+              <div class="card-body">
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>MedName</th>
+                      <th>Supplier</th>
+                      <th>Qty</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-orders-body">
+                    <tr><td colspan="4" class="text-center text-muted">No orders found</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid-table-card">
+              <div class="card-header">
+                <h3>Recent Dispensing Log</h3>
+              </div>
+              <div class="card-body">
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Medicine</th>
+                      <th>Qty</th>
+                      <th>Dispenser</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-dispensing-body">
+                    <tr><td colspan="4" class="text-center text-muted">No dispensing history</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MEDICINES PANEL -->
+        <!-- ========================================== -->
+        <section id="panel-medicines" class="panel">
+          <div class="panel-header-actions">
+            <div class="search-filter-group">
+              <div class="search-wrapper">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="medicine-search" placeholder="Search by medicine name...">
+              </div>
+              <select id="medicine-filter-category">
+                <option value="">All Categories</option>
+                <option value="Tablets">Tablets</option>
+                <option value="Capsules">Capsules</option>
+                <option value="Syrups">Syrups</option>
+                <option value="Injections">Injections</option>
+                <option value="Ointments">Ointments</option>
+              </select>
+            </div>
+            <button id="add-medicine-btn" class="btn btn-primary auth-write-only">
+              <i class="fa-solid fa-plus"></i> Add Medicine
+            </button>
+          </div>
+
+          <div class="card table-card">
+            <table class="table" id="medicine-table">
+              <thead>
+                <tr>
+                  <th>MedID</th>
+                  <th>Medicine Name</th>
+                  <th>Category</th>
+                  <th>Unit</th>
+                  <th>Reorder Level</th>
+                  <th>Price ($)</th>
+                  <th>Current Stock</th>
+                  <th class="auth-write-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="medicine-table-body">
+                <tr><td colspan="8" class="text-center">Loading medicines...</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer" id="medicine-pagination"></div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- STOCK PANEL -->
+        <!-- ========================================== -->
+        <section id="panel-stock" class="panel">
+          <div class="panel-header-actions">
+            <div class="search-filter-group">
+              <div class="search-wrapper">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="stock-search" placeholder="Search by batch or medicine...">
+              </div>
+              <select id="stock-filter-location">
+                <option value="">All Locations</option>
+                <option value="Shelf A1">Shelf A1</option>
+                <option value="Shelf A2">Shelf A2</option>
+                <option value="Shelf B1">Shelf B1</option>
+                <option value="Shelf C3">Shelf C3</option>
+                <option value="Shelf D2">Shelf D2</option>
+                <option value="Cold Room Fridge 1">Cold Room Fridge 1</option>
+                <option value="Stock Room A">Stock Room A</option>
+              </select>
+            </div>
+            <button id="add-stock-btn" class="btn btn-primary auth-write-only">
+              <i class="fa-solid fa-plus"></i> Add Stock Batch
+            </button>
+          </div>
+
+          <div class="card table-card">
+            <table class="table" id="stock-table">
+              <thead>
+                <tr>
+                  <th>StockID</th>
+                  <th>Medicine Name</th>
+                  <th>Batch No</th>
+                  <th>Quantity</th>
+                  <th>Mfg. Date</th>
+                  <th>Expiry Date</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th class="auth-write-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="stock-table-body">
+                <tr><td colspan="9" class="text-center">Loading stock data...</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer" id="stock-pagination"></div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SUPPLIERS PANEL -->
+        <!-- ========================================== -->
+        <section id="panel-suppliers" class="panel">
+          <div class="panel-header-actions">
+            <div class="search-wrapper">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="supplier-search" placeholder="Search by supplier name or contact...">
+            </div>
+            <button id="add-supplier-btn" class="btn btn-primary auth-write-only">
+              <i class="fa-solid fa-plus"></i> Add Supplier
+            </button>
+          </div>
+
+          <div class="card table-card">
+            <table class="table" id="suppliers-table">
+              <thead>
+                <tr>
+                  <th>SuppID</th>
+                  <th>Supplier Name</th>
+                  <th>Contact Person</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Address</th>
+                  <th class="auth-write-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="suppliers-table-body">
+                <tr><td colspan="7" class="text-center">Loading suppliers...</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer" id="suppliers-pagination"></div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- PURCHASE ORDERS PANEL -->
+        <!-- ========================================== -->
+        <section id="panel-purchase-orders" class="panel">
+          <div class="panel-header-actions">
+            <div class="search-filter-group">
+              <select id="po-filter-status">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Received">Received</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+            <button id="add-po-btn" class="btn btn-primary auth-write-only">
+              <i class="fa-solid fa-plus"></i> Create Purchase Order
+            </button>
+          </div>
+
+          <div class="card table-card">
+            <table class="table" id="po-table">
+              <thead>
+                <tr>
+                  <th>OrderID</th>
+                  <th>Medicine Name</th>
+                  <th>Supplier Name</th>
+                  <th>Quantity</th>
+                  <th>Order Date</th>
+                  <th>Status</th>
+                  <th class="auth-write-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="po-table-body">
+                <tr><td colspan="7" class="text-center">Loading orders...</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer" id="po-pagination"></div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- DISPENSING PANEL -->
+        <!-- ========================================== -->
+        <section id="panel-dispensing" class="panel">
+          <div class="panel-header-actions">
+            <div class="search-wrapper">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="dispensing-search" placeholder="Search by patient ID or medicine...">
+            </div>
+            <button id="add-dispensing-btn" class="btn btn-primary auth-dispense-only">
+              <i class="fa-solid fa-hand-holding-medical"></i> Dispense Medicine
+            </button>
+          </div>
+
+          <div class="card table-card">
+            <table class="table" id="dispensing-table">
+              <thead>
+                <tr>
+                  <th>DispID</th>
+                  <th>Medicine Name</th>
+                  <th>Patient ID</th>
+                  <th>Quantity</th>
+                  <th>Date Dispensed</th>
+                  <th>Dispensed By</th>
+                  <th class="admin-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dispensing-table-body">
+                <tr><td colspan="7" class="text-center">Loading dispensing logs...</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer" id="dispensing-pagination"></div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- USER ACCOUNTS PANEL (Admin Only) -->
+        <!-- ========================================== -->
+        <section id="panel-users" class="panel admin-only">
+          <div class="panel-header-actions">
+            <div></div> <!-- Spacer -->
+            <button id="add-user-btn" class="btn btn-primary">
+              <i class="fa-solid fa-user-plus"></i> Create Account
+            </button>
+          </div>
+
+          <div class="card table-card">
+            <table class="table" id="users-table">
+              <thead>
+                <tr>
+                  <th>UserID</th>
+                  <th>Full Name</th>
+                  <th>Role</th>
+                  <th>Username</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <tr><td colspan="5" class="text-center">Loading users...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL FORMS -->
+  <!-- ========================================== -->
+
+  <!-- Medicine Modal -->
+  <div class="modal" id="medicine-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="medicine-modal-title">Add New Medicine</h3>
+        <button class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="medicine-form">
+          <input type="hidden" id="med-id">
+          <div class="form-group">
+            <label for="med-name">Medicine Name</label>
+            <input type="text" id="med-name" required placeholder="e.g., Aspirin 100mg">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="med-category">Category</label>
+              <select id="med-category" required>
+                <option value="Tablets">Tablets</option>
+                <option value="Capsules">Capsules</option>
+                <option value="Syrups">Syrups</option>
+                <option value="Injections">Injections</option>
+                <option value="Ointments">Ointments</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="med-unit">Unit Type</label>
+              <select id="med-unit" required>
+                <option value="Box">Box</option>
+                <option value="Strip">Strip</option>
+                <option value="Bottle">Bottle</option>
+                <option value="Vial">Vial</option>
+                <option value="Tube">Tube</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="med-reorder">Reorder Level</label>
+              <input type="number" id="med-reorder" min="1" value="10" required>
+            </div>
+            <div class="form-group">
+              <label for="med-price">Price ($)</label>
+              <input type="number" id="med-price" min="0.01" step="0.01" required placeholder="0.00">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stock Modal -->
+  <div class="modal" id="stock-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="stock-modal-title">Add Stock Batch</h3>
+        <button class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="stock-form">
+          <input type="hidden" id="stock-id">
+          <div class="form-group">
+            <label for="stock-med-id">Select Medicine</label>
+            <select id="stock-med-id" required>
+              <option value="">-- Choose Medicine --</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="stock-batch">Batch Number</label>
+              <input type="text" id="stock-batch" required placeholder="e.g., BTC-2026X">
+            </div>
+            <div class="form-group">
+              <label for="stock-qty">Quantity</label>
+              <input type="number" id="stock-qty" min="0" required placeholder="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="stock-mfg">Manufacture Date</label>
+              <input type="date" id="stock-mfg" required>
+            </div>
+            <div class="form-group">
+              <label for="stock-exp">Expiry Date</label>
+              <input type="date" id="stock-exp" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="stock-location">Storage Location</label>
+            <select id="stock-location" required>
+              <option value="Shelf A1">Shelf A1</option>
+              <option value="Shelf A2">Shelf A2</option>
+              <option value="Shelf B1">Shelf B1</option>
+              <option value="Shelf C3">Shelf C3</option>
+              <option value="Shelf D2">Shelf D2</option>
+              <option value="Cold Room Fridge 1">Cold Room Fridge 1</option>
+              <option value="Stock Room A">Stock Room A</option>
+            </select>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Modal -->
+  <div class="modal" id="supplier-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="supplier-modal-title">Add Supplier</h3>
+        <button class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="supplier-form">
+          <input type="hidden" id="supp-id">
+          <div class="form-group">
+            <label for="supp-name">Supplier Name</label>
+            <input type="text" id="supp-name" required placeholder="e.g., Global Biotech Ltd">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="supp-contact">Contact Person</label>
+              <input type="text" id="supp-contact" required placeholder="Full Name">
+            </div>
+            <div class="form-group">
+              <label for="supp-phone">Phone Number</label>
+              <input type="text" id="supp-phone" required placeholder="e.g., +1 555-0199">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="supp-email">Email Address</label>
+            <input type="email" id="supp-email" required placeholder="e.g., email@domain.com">
+          </div>
+          <div class="form-group">
+            <label for="supp-address">Office Address</label>
+            <textarea id="supp-address" required placeholder="Enter postal address..." rows="3"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Purchase Order Modal -->
+  <div class="modal" id="po-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="po-modal-title">Create Purchase Order</h3>
+        <button class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="po-form">
+          <input type="hidden" id="po-id">
+          <div class="form-group">
+            <label for="po-med-id">Select Medicine</label>
+            <select id="po-med-id" required>
+              <option value="">-- Choose Medicine --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="po-supp-id">Select Supplier</label>
+            <select id="po-supp-id" required>
+              <option value="">-- Choose Supplier --</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="po-qty">Quantity</label>
+              <input type="number" id="po-qty" min="1" required placeholder="0">
+            </div>
+            <div class="form-group">
+              <label for="po-date">Order Date</label>
+              <input type="date" id="po-date" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="po-status">Status</label>
+            <select id="po-status">
+              <option value="Pending">Pending</option>
+              <option value="Received">Received</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Place Order</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dispense Modal -->
+  <div class="modal" id="dispensing-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Dispense Medicine (FEFO Deduction)</h3>
+        <button class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="dispense-form">
+          <div class="form-group">
+            <label for="disp-med-id">Medicine to Dispense</label>
+            <select id="disp-med-id" required>
+              <option value="">-- Choose Medicine --</option>
+            </select>
+            <small id="disp-stock-hint" class="form-hint-info">Please select a medicine to see available stock.</small>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="disp-qty">Dispense Quantity</label>
+              <input type="number" id="disp-qty" min="1" required placeholder="Enter units">
+            </div>
+            <div class="form-group">
+              <label for="disp-date">Dispensing Date</label>
+              <input type="date" id="disp-date" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="disp-patient-id">Patient Reference / ID</label>
+            <input type="text" id="disp-patient-id" required placeholder="e.g., P-10294">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Process Dispensing</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Modal -->
+  <div class="modal" id="user-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="user-modal-title">Create User Account</h3>
+        <button class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="user-form">
+          <input type="hidden" id="user-id">
+          <div class="form-group">
+            <label for="user-name">Full Name</label>
+            <input type="text" id="user-name" required placeholder="e.g., John Smith">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="user-role">System Role</label>
+              <select id="user-role" required>
+                <option value="Pharmacist">Pharmacist</option>
+                <option value="Inventory Manager">Inventory Manager</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="user-username">Username</label>
+              <input type="text" id="user-username" required placeholder="Username">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="user-password" id="user-password-label">Password</label>
+            <input type="password" id="user-password" required placeholder="Minimum 6 characters">
+            <small id="user-password-hint" class="form-hint-info" style="display:none;">Leave blank to keep existing password.</small>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Report Modal -->
+  <div class="modal" id="reports-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>System Reports Suite</h3>
+        <button class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="margin-bottom-md">Select a module to generate an interactive review sheet. You can download the datasheet as a CSV or format it for print/PDF.</p>
+        
+        <div class="form-group">
+          <label for="report-module">Inventory Data Module</label>
+          <select id="report-module" required>
+            <option value="medicines">Medicines Master Catalog</option>
+            <option value="stock">Current Physical Stock Batches</option>
+            <option value="suppliers">Active System Suppliers</option>
+            <option value="purchase-orders">Purchase Orders Logbook</option>
+            <option value="dispensing">Patient Dispensing History</option>
+          </select>
+        </div>
+        
+        <div class="report-actions-grid">
+          <button id="download-csv-btn" class="btn btn-primary">
+            <i class="fa-solid fa-file-csv"></i> Download CSV Spreadsheet
+          </button>
+          <button id="print-report-btn" class="btn btn-secondary">
+            <i class="fa-solid fa-print"></i> Generate Printable Report
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY ALERTS SLIDE-OUT PANEL -->
+  <div id="alerts-sidebar" class="alerts-sidebar">
+    <div class="alerts-sidebar-header">
+      <h3>Inventory Alerts</h3>
+      <button id="alerts-sidebar-close" class="alerts-close-btn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="alerts-sidebar-body" id="alerts-sidebar-list">
+      <!-- Populated dynamically -->
+      <p class="text-center text-muted pad-md">No critical alerts detected.</p>
+    </div>
+  </div>
+  <div id="alerts-sidebar-overlay" class="alerts-sidebar-overlay"></div>
+
+  <!-- FRONTEND APPLICATION JAVASCRIPT -->
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
